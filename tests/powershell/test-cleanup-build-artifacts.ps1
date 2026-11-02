@@ -152,6 +152,15 @@ try {
     foreach ($path in $protected) {
         Assert-Test ((Get-Content -LiteralPath (Join-Path $root $path) -Raw) -eq 'preserve me') "Preserves $path."
     }
+    # Retire the two remaining test-owned backups, then repeat both entry paths.
+    Remove-Item -LiteralPath $runningBackup, $lockedBackup
+    $script:RunningFixture = $null
+    $emptyPlan = Invoke-BuildArtifactCleanup -RepoRoot $root
+    Assert-Test ($emptyPlan.Candidates.Count -eq 0) 'Repeated preview has no candidates.'
+    Assert-Test ($emptyPlan.Bytes -eq 0) 'Repeated preview reports zero bytes under StrictMode.'
+    $emptyResult = Invoke-BuildArtifactCleanup -RepoRoot $root -Apply
+    Assert-Test ($emptyResult.Deleted -eq 0 -and $emptyResult.Skipped -eq 0) 'Repeated Apply safely removes nothing.'
+    Assert-Test ($emptyResult.FreedBytes -eq 0) 'Repeated Apply reports zero freed bytes.'
     Write-Host "PASS: $script:Checks artifact cleanup safety checks."
 }
 finally {

@@ -111,11 +111,13 @@ function Get-BuildArtifactCleanupPlan {
         -not $_.Tracked -and ($_.Kind -eq 'Backup' -or
             ($_.Version -lt $current -and $_.Version.ToString() -notin $retained))
     })
+    $bytes = [long] 0
+    foreach ($candidate in $candidates) { $bytes += $candidate.Bytes }
     return [pscustomobject]@{
         Root = $root; CurrentVersion = $current.ToString(); KeepReleases = $KeepReleases
         RetainedVersions = $retained; Candidates = $candidates
         ProtectedTracked = @($files | Where-Object { $_.Tracked })
-        Bytes = [long](($candidates | Measure-Object -Property Bytes -Sum).Sum)
+        Bytes = $bytes
     }
 }
 
