@@ -230,6 +230,17 @@ if (-not $directOk) {
     Assert ($hTmp -eq $hDist) `
         "Copy-back hash mismatch: dist exe != temp exe. (This is the v0.2.1 failure.) ABORT."
     Good "Copy-back verified (SHA256 dist == temp)"
+    # Only this invocation's freshly created fallback directory is eligible for removal.
+    # Preserve dist and its previous executable until all package verification gates pass.
+    try {
+        $tempRoot = (Resolve-Path -LiteralPath $env:TEMP).Path.TrimEnd('\')
+        $tempPublish = (Resolve-Path -LiteralPath $tmp).Path
+        Assert ((Split-Path -Parent $tempPublish) -eq $tempRoot -and
+                (Split-Path -Leaf $tempPublish) -like "ClaudeUsage-publish-$Version-*" -and
+                -not ((Get-Item -LiteralPath $tempPublish).Attributes -band [IO.FileAttributes]::ReparsePoint)) `
+            "Fallback cleanup target is not this run's owned temporary directory."
+        Remove-Item -LiteralPath $tempPublish -Recurse -Force -ErrorAction Stop
+    } catch { Write-Warning "Verified fallback publish remains in TEMP: $tmp" }
 }
 Good "Publish complete; dist\ClaudeUsage.exe present"
 
@@ -420,6 +431,16 @@ if (-not $DryRun) {
     Assert ($assetNames -contains $SetupName) "GitHub release is missing asset: $SetupName"
     $releaseUrl = $rel.url
     Good "GitHub release has both assets attached"
+}
+
+# ==============================================================================
+# Keep local output bounded only AFTER the published/packaged bytes passed all gates.
+# This does not touch source, installed applications, profiles or usage history.
+Step "7a. Retain current and previous local release packages"
+try {
+    & (Join-Path $Repo 'tools\cleanup-build-artifacts.ps1') -Apply
+} catch {
+    Write-Warning "Local artifact cleanup was skipped: $($_.Exception.Message)"
 }
 
 # ==============================================================================

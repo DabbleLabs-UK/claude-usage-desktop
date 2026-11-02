@@ -241,6 +241,31 @@ Bundle the entire `publish/` folder to distribute.
 
 ---
 
+## Keeping the checkout small
+
+Successful `release.ps1` builds (including dry runs) now keep the current and
+previous local ZIP/installer pair and remove obsolete timestamped copies of the
+bundled executable. Cleanup happens only after the existing package verification
+gates; failed builds retain their previous executable for recovery. The runtime
+is still bundled for end users, but old copies no longer accumulate indefinitely.
+
+Preview the same bounded cleanup without deleting anything:
+
+```bash
+pwsh.exe -NoProfile -File ./tools/cleanup-build-artifacts.ps1
+```
+
+Add `-Apply` to remove the listed generated files. Source, Git history, tracked
+files, future-version packages, browser profiles, configuration, usage history
+and the installed app are protected. Locked/running files are left in place.
+Older removed build packages can be rebuilt; the two retained releases remain
+available locally. The legacy `publish` directory can contain WebView user data
+and is deliberately not treated as disposable build output.
+
+The SDK also excludes generated package/build roots from source discovery.
+Normal incremental `bin`/`obj` caches remain reusable and bounded by the build
+configurations in use; they are not copied into release payloads.
+
 ## Cutting a release
 
 Releases are cut with **`release.ps1`** (repo root). Run it **on the Windows
@@ -274,6 +299,8 @@ What it does, in order:
 7. **Post-release verify** — re-checks the exe inside the built zip and the
    installer both carry the right version, confirms both assets are attached on
    GitHub, and prints a summary (version, tag, asset names, release URL).
+   After verification, local retention keeps the current and previous release
+   packages and prunes obsolete generated executable copies.
 8. **Relaunch local app** (real runs only, unless `-NoRelaunch` is set) — kills
    any running `ClaudeUsage.exe`, waits for it to fully exit (respects the
    single-instance mutex), relaunches from the freshly-built `dist\`, then polls

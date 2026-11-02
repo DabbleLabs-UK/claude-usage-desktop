@@ -5,6 +5,7 @@ obj/
 dist/
 publish/
 binBuildCheck/
+TestResults/
 *.zip
 installer/Output/
 __pycache__/

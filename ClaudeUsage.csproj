@@ -15,6 +15,8 @@
     <Version>0.7.4</Version>
     <AssemblyVersion>0.7.4.0</AssemblyVersion>
     <FileVersion>0.7.4.0</FileVersion>
+    <!-- Keep generated packages and legacy build roots out of SDK source/item discovery. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);dist\**;publish\**;binBuildCheck\**;installer\Output\**;**\TestResults\**;ClaudeUsage-v*-win-x64.zip</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
