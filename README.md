@@ -243,6 +243,12 @@ Bundle the entire `publish/` folder to distribute.
 
 ## Desktop updates
 
+The desktop remembers its normal window position, width, height and maximized
+state across restarts and updates. It never reopens minimized; Windows restores
+fully off-screen positions onto an available display. Placement is a local-only
+desktop preference, separate from account settings and history. Clear data's
+Settings/preferences option resets it with the other desktop preferences.
+
 Registered per-user installations check for newer stable GitHub releases after
 startup and every six hours. CU downloads the installer in the background,
 checks its size, SHA-256 against the fixed repository's HTTPS release metadata,

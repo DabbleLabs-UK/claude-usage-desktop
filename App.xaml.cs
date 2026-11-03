@@ -136,6 +136,7 @@ public partial class App : Application
 
     public void Quit()
     {
+        _mainWindow?.SaveWindowPlacement();
         IsQuitting = true;
         _notifyIcon?.Dispose();
         _notifyIcon = null;
@@ -853,6 +854,9 @@ public partial class App : Application
             // "settings" reset really is fresh. Best-effort; these aren't surfaced as failures.
             if (req.Settings)
             {
+                var placementCleared = await Dispatcher.InvokeAsync(() =>
+                    _mainWindow?.ResetWindowPlacement() ?? new WindowPlacementStore().Reset());
+                if (!placementCleared) failed.Add("Window position and size");
                 Teardown.DeleteAppDataFile("auth-refresh.log", out _);
                 Teardown.DeleteAppDataFile("startup-error.log", out _);
             }

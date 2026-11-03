@@ -11,6 +11,7 @@
   <!-- Link the calculator source directly. It has zero dependencies, so the tests build
        and run without dragging in WPF/WinForms or the shared About project. -->
   <ItemGroup>
+    <Compile Include="..\Services\WindowPlacementStore.cs" Link="WindowPlacementStore.cs" />
     <Compile Include="..\Services\DesktopUpdater.cs" Link="DesktopUpdater.cs" />
     <Compile Include="..\Services\UpdateRelease.cs" Link="UpdateRelease.cs" />
     <Compile Include="..\Services\DesktopUpdateBridgePolicy.cs" Link="DesktopUpdateBridgePolicy.cs" />

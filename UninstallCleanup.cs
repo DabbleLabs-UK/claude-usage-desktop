@@ -73,7 +73,7 @@ public static class UninstallCleanup
             removed.Add("Autostart entry (HKCU\\...\\Run\\ClaudeUsage)");
 
             // 3. settings.json + diagnostic logs.
-            foreach (var f in new[] { "settings.json", "auth-refresh.log", "startup-error.log" })
+            foreach (var f in new[] { "settings.json", "window-placement.json", "auth-refresh.log", "startup-error.log" })
             {
                 if (Teardown.DeleteAppDataFile(f, out var why)) removed.Add($"{f}");
                 else failed.Add($"{f} -- {why}");

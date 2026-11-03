@@ -1,6 +1,7 @@
 {
   "_comment": "Technical data-handling inventory. This file does not publish or approve legal policy wording.",
   "application": "Claude Usage Desktop",
+  "desktop_window": "Stores only the native normal window rectangle and maximized preference in the local per-user AppData/ClaudeUsage/window-placement.json file. No provider data or credentials are included, and this preference is not exposed through LAN/settings responses. Saves after moving/resizing and before normal close/quit; minimized/tray state never reopens minimized. Invalid files fall back to defaults and Windows adjusts wholly off-screen placement for current monitors. The existing preferences-clear option and uninstall cleanup remove this preference without touching usage history.",
   "desktop_updates": {
     "source": "The native desktop checks the fixed DabbleLabs-UK/claude-usage-desktop GitHub latest-release endpoint after startup and every six hours. Requests contain the app version User-Agent and ordinary network metadata, not usage, prompts, settings or credentials.",
     "download": "For registered per-user installations, newer stable installers download automatically over HTTPS from the fixed repository and GitHub asset hosts. Size, GitHub-provided SHA-256 digest and installer FileVersion are verified before offering installation and rechecked at handoff. GitHub HTTPS release metadata is the trust source; this is not an independent publisher signature. Missing or invalid verification data prevents installation.",

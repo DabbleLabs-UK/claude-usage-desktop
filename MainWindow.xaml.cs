@@ -10,9 +10,11 @@ public partial class MainWindow : Window
 {
     private bool _installingUpdate;
     private DesktopUpdater? _updater;
+    private readonly WindowPlacement _placement;
     public MainWindow()
     {
         InitializeComponent();
+        _placement = new WindowPlacement(this);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -133,8 +135,12 @@ public partial class MainWindow : Window
             _ = cw2.ExecuteScriptAsync("typeof window.openSettings === 'function' && window.openSettings()");
     }
 
+    public void SaveWindowPlacement() => _placement.Save();
+    public bool ResetWindowPlacement() => _placement.Reset();
+
     protected override void OnClosing(CancelEventArgs e)
     {
+        _placement.Save();
         var app = (App)Application.Current;
         if (!app.IsQuitting && app.TrayIconAvailable && app.SettingsService.Current.CloseToTray)
         {
@@ -147,6 +153,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _placement.Dispose();
         if (_updater is not null) _updater.StateChanged -= OnUpdateStateChanged;
         if (webView.CoreWebView2 is { } core) core.WebMessageReceived -= OnDesktopMessage;
         // Do NOT call Application.Shutdown() here. The server and tray run for the full
