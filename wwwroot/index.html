@@ -16,6 +16,7 @@
   <script src="card-layout.js"></script>
   <script src="usage-stats.js"></script>
   <script src="provider-status.js"></script>
+  <script src="desktop-updates.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -392,6 +393,13 @@
       text-decoration: none;
     }
     .update-banner a:hover { text-decoration: underline; }
+    .update-banner button {
+      background: transparent; color: var(--accent); border: 1px solid currentColor;
+      border-radius: 4px; padding: 3px 7px; margin-left: 6px; cursor: pointer;
+      font: inherit;
+    }
+    .update-banner button:disabled { opacity: 0.6; cursor: default; }
+    .update-banner [hidden] { display: none; }
 
     /* Shared, compact provider status. Native disclosures keep diagnostics off the surface. */
     .backoff-banner {
@@ -1228,8 +1236,11 @@
 </head>
 <body>
 
-<div id="updateBanner" class="update-banner hidden">
-  Update available: <a id="updateLink" href="#" target="_blank" rel="noopener noreferrer"></a> -- click to download
+<div id="updateBanner" class="update-banner hidden" role="status" aria-live="polite">
+  <span id="updateText">Update available:</span>
+  <button id="updateRestart" type="button" hidden>Restart to update</button>
+  <button id="updateRetry" type="button" hidden>Retry</button>
+  <a id="updateLink" href="#" target="_blank" rel="noopener noreferrer"></a>
 </div>
 
 <div id="backendGoneBanner" class="backend-gone-banner hidden">
@@ -3301,12 +3312,16 @@
       if (!newer) return;
       const link = document.getElementById('updateLink');
       link.textContent = 'v' + latest;
-      link.href = html_url;
+      // Keep the manual fallback fixed to the app's release page, not arbitrary metadata URLs.
+      link.href = 'https://github.com/DabbleLabs-UK/claude-usage-desktop/releases/latest';
+      document.getElementById('updateText').textContent = 'Update available:';
       document.getElementById('updateBanner').classList.remove('hidden');
     } catch { /* fail silently -- offline, GitHub outage, etc. */ }
   }
 
-  checkForUpdate();
+  // Only the embedded desktop has the native update bridge. LAN/browser viewers retain
+  // a manual release link and cannot request installation on the desktop.
+  if (!DesktopUpdates.init(document, window.chrome && window.chrome.webview)) checkForUpdate();
 
   // ---- In-app navigation history (intercepts OS/hardware back) ----
 

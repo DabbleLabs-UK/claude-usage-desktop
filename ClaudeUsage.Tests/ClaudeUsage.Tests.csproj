@@ -11,6 +11,10 @@
   <!-- Link the calculator source directly. It has zero dependencies, so the tests build
        and run without dragging in WPF/WinForms or the shared About project. -->
   <ItemGroup>
+    <Compile Include="..\Services\DesktopUpdater.cs" Link="DesktopUpdater.cs" />
+    <Compile Include="..\Services\UpdateRelease.cs" Link="UpdateRelease.cs" />
+    <Compile Include="..\Services\DesktopUpdateBridgePolicy.cs" Link="DesktopUpdateBridgePolicy.cs" />
+    <Compile Include="..\Services\UpdateInstaller.cs" Link="UpdateInstaller.cs" />
     <Compile Include="..\Services\CumulativeUsage.cs" Link="CumulativeUsage.cs" />
     <Compile Include="..\Services\StatsWindow.cs" Link="StatsWindow.cs" />
     <Compile Include="..\Services\MonthlyUsageFiles.cs" Link="MonthlyUsageFiles.cs" />

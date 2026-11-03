@@ -145,6 +145,7 @@ Section "${APP_NAME} (required)" SEC_CORE
   SectionIn RO
 
   ; --- Program files (the EXPLICIT payload list; keep in sync with dist\) ----
+  ClearErrors
   SetOutPath "$INSTDIR"
   File "${DIST_DIR}\${APP_EXE}"
   File "${DIST_DIR}\aspnetcorev2_inprocess.dll"
@@ -170,12 +171,21 @@ Section "${APP_NAME} (required)" SEC_CORE
   File "${DIST_DIR}\wwwroot\credits-card.css"
   File "${DIST_DIR}\wwwroot\usage-stats.js"
   File "${DIST_DIR}\wwwroot\provider-status.js"
+  File "${DIST_DIR}\wwwroot\desktop-updates.js"
   File "${DIST_DIR}\wwwroot\logo_dabblelabs.png"
   SetOutPath "$INSTDIR\tools"
   File "${DIST_DIR}\tools\install-relay-startup.ps1"
   File "${DIST_DIR}\tools\install-openrouter-spend-sync.ps1"
   File "${DIST_DIR}\tools\sync-openrouter-spend.ps1"
   File "${DIST_DIR}\tools\openrouter-spend-export.py"
+
+  ; A silent updater must not report success if only part of the payload copied.
+  ; This reports failure, not rollback; do not register a partial install as complete.
+  IfErrors payload_failed payload_done
+  payload_failed:
+    SetErrorLevel 2
+    Abort "ClaudeUsage could not replace all application files. Run the installer again."
+  payload_done:
 
   ; --- Start Menu shortcut (working dir = install dir) -----------------------
   SetOutPath "$INSTDIR"
@@ -264,6 +274,7 @@ Section "Uninstall"
   Delete "$INSTDIR\wwwroot\credits-card.css"
   Delete "$INSTDIR\wwwroot\usage-stats.js"
   Delete "$INSTDIR\wwwroot\provider-status.js"
+  Delete "$INSTDIR\wwwroot\desktop-updates.js"
   Delete "$INSTDIR\wwwroot\logo_dabblelabs.png"
   Delete "$INSTDIR\tools\install-relay-startup.ps1"
   Delete "$INSTDIR\tools\install-openrouter-spend-sync.ps1"

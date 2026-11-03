@@ -241,6 +241,29 @@ Bundle the entire `publish/` folder to distribute.
 
 ---
 
+## Desktop updates
+
+Registered per-user installations check for newer stable GitHub releases after
+startup and every six hours. CU downloads the installer in the background,
+checks its size, SHA-256 against the fixed repository's HTTPS release metadata,
+and installer version, then offers **Restart to update**. Nothing installs or
+restarts until you click it in the desktop app. Phone/LAN pages cannot install
+updates and retain the manual download link.
+
+The handoff rechecks the downloaded installer, waits for CU to exit normally,
+and uses the existing per-user installer in the registered installation folder.
+Settings, credentials, usage history and existing shortcuts are preserved.
+Portable/development copies do not silently convert into installed copies.
+No service, scheduled task, admin updater or forced process termination is added.
+
+Update files live under `%LOCALAPPDATA%\ClaudeUsage\updates`; old app-owned
+installer copies are pruned. Failed downloads never become installable. GitHub
+HTTPS metadata is the verification trust source, not a separate publisher
+signature. Installer failures are reported, but the existing NSIS installer is
+not a transactional rollback system. Recovery may require the manual installer.
+The update-enabled build must be installed once before older versions can use
+this flow. A local build does not publish a GitHub release.
+
 ## Keeping the checkout small
 
 Successful `release.ps1` builds (including dry runs) now keep the current and

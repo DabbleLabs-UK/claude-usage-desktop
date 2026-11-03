@@ -39,6 +39,7 @@ public partial class App : Application
     public bool IsQuitting { get; private set; }
     public bool TrayIconAvailable => _trayIconAvailable;
     public SettingsService SettingsService { get; private set; } = null!;
+    public DesktopUpdater? Updater { get; private set; }
     private FirewallService _firewallService = null!;
 
     // Debounce for NetworkChange events: NetworkAddressChanged/NetworkAvailabilityChanged fire in
@@ -91,6 +92,18 @@ public partial class App : Application
         NetworkChange.NetworkAddressChanged += OnNetworkAddressChanged;
         NetworkChange.NetworkAvailabilityChanged += OnNetworkAvailabilityChanged;
 
+        try
+        {
+            var appVersion = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0);
+            Updater = new DesktopUpdater(appVersion, UpdateInstaller.CanUpdateCurrentInstall());
+            Updater.Start();
+        }
+        catch
+        {
+            // Optional update checks must never prevent usage monitoring from starting.
+            Updater?.Dispose();
+            Updater = null;
+        }
         _mainWindow = new MainWindow();
         _mainWindow.Show();
 
@@ -103,6 +116,7 @@ public partial class App : Application
 
     protected override async void OnExit(ExitEventArgs e)
     {
+        Updater?.Dispose();
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         NetworkChange.NetworkAddressChanged -= OnNetworkAddressChanged;
         NetworkChange.NetworkAvailabilityChanged -= OnNetworkAvailabilityChanged;
@@ -542,7 +556,7 @@ public partial class App : Application
                 var html = await File.ReadAllTextAsync(Path.Combine(wwwrootPath, "index.html"));
                 html = html.Replace("\"logo_dabblelabs.png\"", $"\"logo_dabblelabs.png?v={assetVer}\"");
                 foreach (var asset in new[] { "card-layout.js", "card-layout.css", "credits-card.js", "credits-card.css",
-                    "provider-status.js", "usage-stats.js" })
+                    "provider-status.js", "usage-stats.js", "desktop-updates.js" })
                     html = html.Replace($"\"{asset}\"", $"\"{asset}?v={assetVer}\"");
 
                 // Discriminate the embedded desktop WebView2 (loads via localhost -> loopback

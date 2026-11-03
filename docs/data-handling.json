@@ -1,6 +1,13 @@
 {
   "_comment": "Technical data-handling inventory. This file does not publish or approve legal policy wording.",
   "application": "Claude Usage Desktop",
+  "desktop_updates": {
+    "source": "The native desktop checks the fixed DabbleLabs-UK/claude-usage-desktop GitHub latest-release endpoint after startup and every six hours. Requests contain the app version User-Agent and ordinary network metadata, not usage, prompts, settings or credentials.",
+    "download": "For registered per-user installations, newer stable installers download automatically over HTTPS from the fixed repository and GitHub asset hosts. Size, GitHub-provided SHA-256 digest and installer FileVersion are verified before offering installation and rechecked at handoff. GitHub HTTPS release metadata is the trust source; this is not an independent publisher signature. Missing or invalid verification data prevents installation.",
+    "storage": "The per-user LocalAppData/ClaudeUsage/updates cache holds the verified installer, a bounded partial download and named handoff helper/status files. Superseded app-owned installer files are removed without recursive data deletion. Portable/development copies retain the manual release-page link.",
+    "installation": "Only an explicit native desktop Restart to update action can start installation. There is no HTTP/LAN installation endpoint. The helper waits for the identified desktop process to exit normally, invokes the existing per-user installer in the registered location, verifies the installed version and relaunches. No forced process termination, uninstaller, credential reset or usage-history operation is performed.",
+    "failure": "Network and verification failures leave the running app available and retry on the bounded schedule. The manual download page remains available. Installation failure is reported; existing NSIS installation is not a transactional rollback system."
+  },
   "local_credentials": "Reads the signed-in user's Claude and Codex credentials locally. Existing optional Claude login refresh may contact Anthropic or invoke the Claude CLI. Credentials are never included in usage relay responses or browser settings responses.",
   "stored_usage": "Stores usage windows, reset times, billing summary, timestamps and the configured source label in local usage history. Diagnostic logs record source failures without relay access keys.",
   "optional_relay": {

@@ -49,3 +49,13 @@ test('uninstaller removes only named release tools without recursive tools delet
   assert.match(uninstall, /^\s*RMDir "\$INSTDIR\\tools"\s*$/m);
   assert.doesNotMatch(uninstall, /^\s*RMDir\s+\/r\s+"\$INSTDIR\\tools"/mi);
 });
+
+test('partial payload extraction fails before registry and shortcut success steps', () => {
+  const core = installer.split('Section "${APP_NAME} (required)" SEC_CORE')[1].split('SectionEnd')[0];
+  const guard = core.indexOf('IfErrors payload_failed payload_done');
+  assert.ok(core.indexOf('ClearErrors') < core.indexOf('File "${DIST_DIR}\\${APP_EXE}"'));
+  assert.ok(guard > core.indexOf('File "${DIST_DIR}\\tools\\openrouter-spend-export.py"'));
+  assert.ok(guard < core.indexOf('WriteRegStr'));
+  assert.ok(guard < core.indexOf('CreateShortCut'));
+  assert.match(core, /payload_failed:\s+SetErrorLevel 2\s+Abort/);
+});
