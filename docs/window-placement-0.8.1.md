@@ -50,12 +50,24 @@ restart preserving settings/history. The target is the registered per-user
 shortcut points there. Installed version was 0.7.3.0 at preflight.
 
 The first guarded installation attempt refused before creating backups or
-changing any files because the installed CU process was still running. The
-Windows control helper could not reliably access the tray Quit action. The owner
-has been asked to quit normally; no process was killed, no settings/history was
-reset and no installer was executed. Activation remains pending. Before actual
-installation, create and verify a private program/data backup, then verify the
-installed payload and unchanged data/shortcut before normal relaunch.
+changing any files because CU was still running. The Windows control helper
+could not reliably access the tray Quit action. The owner then confirmed a normal
+tray Quit; no process was killed and no settings/history was reset.
+
+Installation completed at the existing shortcut target with installer exit code
+zero and installed FileVersion 0.8.1.0. A private owner/SYSTEM-only backup at
+`%LOCALAPPDATA%\ClaudeUsage\backups\pre-0.8.1-20261103T153104Z-1b8ee5cd`
+contains 38 verified program/data files, including all 14 application-data files.
+The WebView profile was left in place, not deleted or replaced.
+
+All 23 dist payload files match installed SHA-256 hashes. The desktop shortcut
+remains byte-identical with the same target. Every backed-up application-data
+file was byte-identical before normal relaunch. After startup, settings remain
+byte-identical and all seven pre-existing JSONL history prefixes remain intact.
+One installed CU process (PID 36096 at verification) has its normal main window,
+the actual API reports 0.8.1 and Codex status is live. No public release or tag
+was created. The existing 0.8.0 automatic-download/restart feature is included;
+future live update handoff remains as limited in its own validation report.
 
 ## Owner checks after installation
 
@@ -70,5 +82,5 @@ Nice to have:
 - Maximize, minimize, quit, and reopen: it should reopen maximized, not minimized.
 - Disconnect a previously used monitor: CU should remain reachable on a display.
 
-Actual native restart/monitor geometry remains an owner check until the approved
-installation and hands-on verification; no screenshots were taken.
+Hands-on native geometry restoration across a subsequent quit/reopen and actual
+monitor/DPI changes remain owner checks; no screenshots were taken.
