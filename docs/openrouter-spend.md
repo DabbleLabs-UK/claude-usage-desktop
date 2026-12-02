@@ -30,8 +30,11 @@ newest usage can lag its actual request time. `generated_at` means a successful
 analytics retrieval, not that OpenRouter has finished reporting every request.
 `data_through`, when present, is the latest returned hour bucket.
 
-Missing/null/negative/non-finite metrics, invalid timestamps, and truncated
+Missing metrics, null spending/request counts, negative/non-finite metrics, invalid timestamps, and truncated
 responses fail the whole refresh. The exporter never accepts a partial total.
+An explicitly null token count is retained as unknown; it does not invalidate
+otherwise complete spending or request counts. A model's aggregate token count
+is unknown if any contributing count is unknown.
 The API currently limits a response to 1,000 grouped rows. Accounts exceeding
 that limit may need a future paginated/split-query collector; until then the
 card explicitly remains stale rather than undercounting.

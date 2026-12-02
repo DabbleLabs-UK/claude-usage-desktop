@@ -237,6 +237,8 @@ public static class AgentSpendParser
     private static int GetInt(JsonElement el, string name) =>
         el.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
 
-    private static long GetLong(JsonElement el, string name) =>
-        el.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt64() : 0;
+    private static long? GetLong(JsonElement el, string name) =>
+        !el.TryGetProperty(name, out var v) ? 0 :
+        v.ValueKind == JsonValueKind.Number ? v.GetInt64() :
+        v.ValueKind == JsonValueKind.Null ? null : 0;
 }

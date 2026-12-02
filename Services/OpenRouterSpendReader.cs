@@ -131,8 +131,8 @@ public static class OpenRouterSpendReader
     }
 
     private static bool Tokens(JsonElement parent, string name) =>
-        parent.TryGetProperty(name, out var item) && item.ValueKind == JsonValueKind.Number
-        && item.TryGetInt64(out var value) && value >= 0;
+        parent.TryGetProperty(name, out var item) && (item.ValueKind == JsonValueKind.Null
+        || (item.ValueKind == JsonValueKind.Number && item.TryGetInt64(out var value) && value >= 0));
 
     private static bool Counts(JsonElement row) =>
         Integer(row, "priced_runs", out _) && Integer(row, "unpriced_runs", out _);

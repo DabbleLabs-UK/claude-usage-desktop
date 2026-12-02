@@ -297,6 +297,16 @@ public class OpenRouterSpendTests
     }
 
     [Fact]
+    public void UnknownTokensPreserveSpending()
+    {
+        var body = Body();
+        body["breakdown_by_model"]![0]!["output_tokens"] = null;
+        var parsed = Parse(body);
+        Assert.NotNull(parsed.Data);
+        Assert.Null(parsed.Data!.BreakdownByModel[0].OutputTokens);
+    }
+
+    [Fact]
     public void InvalidLabelsDatesAndTokens_AreRejected()
     {
         var body = Body();

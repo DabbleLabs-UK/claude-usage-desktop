@@ -67,6 +67,11 @@ def metric_number(value, integer=False):
 def money(value):
     return float(value.quantize(Decimal("0.00000001")))
 
+def token_metric(row, name):
+    if name not in row:
+        raise ExportError("Analytics contains a missing token metric.")
+    return None if row[name] is None else metric_number(row[name], integer=True)
+
 
 def parse_rows(payload, start, end):
     data = payload.get("data") if isinstance(payload, dict) else None
@@ -95,8 +100,8 @@ def parse_rows(payload, start, end):
             "provider": row["provider"],
             "cost": metric_number(row.get("credits_usage")),
             "priced_runs": metric_number(row.get("request_count"), integer=True),
-            "input_tokens": metric_number(row.get("tokens_prompt"), integer=True),
-            "output_tokens": metric_number(row.get("tokens_completion"), integer=True),
+            "input_tokens": token_metric(row, "tokens_prompt"),
+            "output_tokens": token_metric(row, "tokens_completion"),
         })
     return parsed
 
@@ -152,8 +157,9 @@ def breakdown(rows, fields):
         totals = period(group)
         item.update(cost=totals["total_cost"], priced_runs=totals["priced_runs"], unpriced_runs=0)
         if "model" in fields:
-            item.update(input_tokens=sum(row["input_tokens"] for row in group),
-                        output_tokens=sum(row["output_tokens"] for row in group))
+            item.update(**{field: (None if any(row[field] is None for row in group)
+                                  else sum(row[field] for row in group))
+                           for field in ("input_tokens", "output_tokens")})
         result.append(item)
     return sorted(result, key=lambda item: (-item["cost"], tuple(item[field] for field in fields)))
 

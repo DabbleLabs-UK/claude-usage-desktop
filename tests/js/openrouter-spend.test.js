@@ -48,6 +48,14 @@ context._renderAgentSpendDetail();
 assert.doesNotMatch(body.innerHTML, /<script>|<img onerror/);
 assert.match(body.innerHTML, /&lt;img onerror=x&gt;/);
 assert.match(body.innerHTML, /across all API keys in the connected account/);
+context._agentSpendData = { ...data, breakdownByModel: [
+  { model: 'embedding', provider: 'provider', cost: 1, pricedRuns: 1, unpricedRuns: 0,
+    inputTokens: 100, outputTokens: null }
+] };
+context._renderAgentSpendDetail();
+assert.match(body.innerHTML, /tokens unavailable/);
+assert.match(body.innerHTML, /Unavailable/);
+assert.doesNotMatch(body.innerHTML, /100 tok/);
 assert.doesNotMatch(html, /fetch\('\/api\/agent-spend'\)|conn\.on\('agentSpendUpdated'/);
 assert.equal((html.match(/fetch\('\/api\/openrouter-spend'\)/g) || []).length, 4);
 assert.match(html, /conn\.on\('openRouterSpendUpdated'/);

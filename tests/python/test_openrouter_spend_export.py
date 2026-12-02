@@ -67,13 +67,25 @@ class QueryTests(unittest.TestCase):
 
     def test_missing_null_negative_nonfinite_and_invalid_metrics_rejected(self):
         for metric in exporter.METRICS:
-            for invalid in (None, -1, "NaN", "Infinity", float("inf"), True, {}, ""):
+            invalids = (-1, "NaN", "Infinity", float("inf"), True, {}, "")
+            if metric not in ("tokens_prompt", "tokens_completion"):
+                invalids = (None,) + invalids
+            for invalid in invalids:
                 with self.subTest(metric=metric, invalid=invalid), self.assertRaises(exporter.ExportError):
                     exporter.parse_rows(payload([api_row(**{metric: invalid})]), NOW - timedelta(days=1), NOW)
             missing = api_row()
             del missing[metric]
             with self.subTest(metric=metric, missing=True), self.assertRaises(exporter.ExportError):
                 exporter.parse_rows(payload([missing]), NOW - timedelta(days=1), NOW)
+
+    def test_unknown_tokens_preserve_cost_and_request_totals(self):
+        rows = exporter.parse_rows(payload([api_row(tokens_completion=None), api_row()]),
+                                   NOW - timedelta(days=1), NOW)
+        self.assertEqual(exporter.period(rows)["priced_runs"], 344)
+        self.assertEqual(exporter.period(rows)["total_cost"], 3.945452)
+        model = exporter.breakdown(rows, ("model", "provider"))[0]
+        self.assertIsNone(model["output_tokens"])
+        self.assertEqual(model["input_tokens"], 28000000)
 
     def test_counts_must_be_integral(self):
         for metric in ("request_count", "tokens_prompt", "tokens_completion"):

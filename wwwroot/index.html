@@ -2362,6 +2362,7 @@
     const providers  = data.breakdownByProvider || [];
     const dailyHist  = data.dailyHistory || [];
 
+    const tokensUnknown = models.some(m => m.inputTokens == null || m.outputTokens == null);
     const totalTokens   = models.reduce((s, m) => s + (m.inputTokens || 0) + (m.outputTokens || 0), 0);
     const totalRuns     = mtd.pricedRuns + mtd.unpricedRuns;
     const avgCostPerRun = _spendAvgCostPerRun(mtd.totalCost, mtd.pricedRuns, mtd.unpricedRuns);
@@ -2380,7 +2381,7 @@
       +   _spendStatRow('Run-rate at 7d pace', sym + rr.monthlyAt7dPace.toFixed(2) + '/mo')
       +   _spendStatRow('Requests (MTD)', String(totalRuns))
       +   _spendStatRow('Average cost / request (MTD)', sym + avgCostPerRun.toFixed(4))
-      +   _spendStatRow('Token totals', totalTokens ? totalTokens.toLocaleString() : '--')
+      +   _spendStatRow('Token totals', tokensUnknown ? 'Unavailable' : (totalTokens ? totalTokens.toLocaleString() : '--'))
       + '</div>'
       + (data.isStale
           ? '<div class="explain-text" style="color:var(--yellow);margin-top:6px">Stale &mdash; last generated '
@@ -2409,13 +2410,13 @@
     html += models.length
       ? '<div class="spend-table">' + models.map(function(m) {
           const avg = _spendAvgCostPerRun(m.cost, m.pricedRuns, m.unpricedRuns);
-          const tok = (m.inputTokens || 0) + (m.outputTokens || 0);
+          const tok = m.inputTokens == null || m.outputTokens == null ? null : m.inputTokens + m.outputTokens;
           return '<div class="spend-table-row">'
             + '<span class="spend-table-name">' + _spendEscape(m.model)
             +   (m.provider ? ' <span class="spend-table-sub">(' + _spendEscape(m.provider) + ')</span>' : '') + '</span>'
             + '<span class="spend-table-cost">' + sym + m.cost.toFixed(2) + '</span>'
             + '<span class="spend-table-meta">' + m.pricedRuns + ' requests'
-            +   (tok ? ' &middot; ' + tok.toLocaleString() + ' tok' : '')
+            +   (tok === null ? ' &middot; tokens unavailable' : (tok ? ' &middot; ' + tok.toLocaleString() + ' tok' : ''))
             +   ' &middot; avg ' + sym + avg.toFixed(4) + '</span>'
             + '</div>';
         }).join('') + '</div>'

@@ -31,8 +31,8 @@ public record AgentSpendModelBreakdown(
     double Cost,
     int PricedRuns,
     int UnpricedRuns,
-    long InputTokens,
-    long OutputTokens);
+    long? InputTokens,
+    long? OutputTokens);
 
 public record AgentSpendProviderBreakdown(string Provider, double Cost, int PricedRuns, int UnpricedRuns);
 
