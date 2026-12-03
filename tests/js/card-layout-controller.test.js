@@ -105,8 +105,13 @@ function setup(saved, columns = 1) {
   let respond = () => Promise.resolve({ ok: true });
   let gets = 0;
   global.fetch = async (url, options) => {
-    assert.equal(url, '/api/card-order');
-    if (!options) { gets++; return { ok: true, json: async () => saved }; }
+    // Desktop (two-column) and phone (single-column) read/write independent arrangements, keyed
+    // by the same column count the rest of the suite already drives via setup()/resize(). `saved`
+    // is either one array (shared by both modes, what every pre-existing test below passes) or
+    // `{ desktop, mobile }` for tests that need to tell the two apart.
+    const expectedMode = columns > 1 ? 'desktop' : 'mobile';
+    assert.equal(url, '/api/card-order?layout=' + expectedMode);
+    if (!options) { gets++; return { ok: true, json: async () => Array.isArray(saved) ? saved : saved[expectedMode] }; }
     assert.equal(options.method, 'POST');
     assert.equal(options.headers['Content-Type'], 'application/json');
     const order = JSON.parse(options.body).order;
@@ -313,6 +318,32 @@ async function test(name, fn) {
     assert.equal(env.posts.length, 0);
     env.toggle.emit('click');
     assert.deepEqual(env.order(), ['a', 'b', 'c', 'd']);
+  });
+
+  await test('desktop and phone keep independent arrangements, reloaded across the breakpoint only while idle', async () => {
+    const env = setup({ desktop: ['a', 'b', 'c'], mobile: ['c', 'b', 'a'] }, 2);
+    env.update('claude', ['a', 'b', 'c']); await settle();
+    assert.deepEqual(env.order(), ['a', 'b', 'c']); // desktop (2 columns) order on first load
+
+    env.resize(1); // crosses to phone width while idle -- reloads the separate mobile order
+    await settle();
+    assert.deepEqual(env.order(), ['c', 'b', 'a']);
+
+    env.toggle.emit('click'); // enter editing before crossing back
+    env.resize(2); // back to desktop width, but mid-edit -- must not reload out from under it
+    await settle();
+    assert.deepEqual(env.order(), ['c', 'b', 'a']); // unchanged: still the phone order/mode
+    env.toggle.emit('click'); // Done -- no edits were made, so nothing posts
+    assert.equal(env.posts.length, 0);
+
+    env.resize(2); // same width as above, but idle now -- safe to pick the desktop order back up
+    await settle();
+    assert.deepEqual(env.order(), ['a', 'b', 'c']);
+
+    env.toggle.emit('click'); // re-enter editing to make an actual change
+    env.arrow('a', 'right'); // swaps with its row neighbour 'b'
+    assert.deepEqual(env.posts.at(-1), ['b', 'a', 'c']);
+    assert.equal(env.posts.length, 1); // only the desktop save fired -- never a phone one too
   });
 
   const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../wwwroot/card-layout.css'), 'utf8');

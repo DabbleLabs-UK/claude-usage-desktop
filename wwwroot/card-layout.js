@@ -37,11 +37,16 @@
   }
   function attach(board, toggle, status) {
     let order = [], editing = false, dragging = null, dirty = false, saving = false, loaded = false;
+    let mode = null; // 'desktop' | 'mobile' -- set by load(), re-checked on resize
     const sources = new Map([['claude', []], ['codex', []], ['openrouter', []]]);
     const cards = () => [...sources.values()].flatMap(nodes => nodes.filter(n => n.dataset.layoutId));
     const ids = () => cards().map(n => n.dataset.layoutId);
     const report = text => { status.textContent = text; };
     const columns = () => Math.max(1, window.getComputedStyle(board).gridTemplateColumns.split(/\s+/).filter(Boolean).length);
+    // Desktop and phone get independent saved arrangements (each needs its own layout), keyed by
+    // the SAME one-vs-two-column breakpoint that already drives the grid itself (card-layout.css),
+    // rather than a second, separately-maintained width check.
+    const layoutMode = () => columns() > 1 ? 'desktop' : 'mobile';
     function updateDirections() {
       const ordered = resolve(order, ids()), width = columns();
       for (const node of cards()) {
@@ -93,7 +98,7 @@
       const sent = order.slice();
       report('Saving positions...');
       try {
-        const response = await fetch('/api/card-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order: sent }) });
+        const response = await fetch('/api/card-order?layout=' + mode, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order: sent }) });
         if (!response.ok) throw new Error('save failed');
         dirty = JSON.stringify(sent) !== JSON.stringify(order);
         report(dirty ? 'Saving positions...' : 'Positions saved');
@@ -166,15 +171,22 @@
       render();
     });
     async function load() {
+      mode = layoutMode();
       try {
-        const response = await fetch('/api/card-order');
+        const response = await fetch('/api/card-order?layout=' + mode);
         if (!response.ok) throw new Error('load failed');
         const saved = await response.json();
         if (!dirty && !editing) { order = normalize(saved); loaded = true; render(); }
       } catch (_) { report('Saved positions unavailable. Reconnect to rearrange.'); }
     }
     load();
-    window.addEventListener('resize', updateDirections);
+    window.addEventListener('resize', () => {
+      updateDirections();
+      // Crossing the one/two-column breakpoint means the OTHER arrangement now applies -- reload
+      // it, but never mid-edit/mid-save, where swapping the in-memory order out from under the
+      // user (or a pending save) would be surprising.
+      if (layoutMode() !== mode && !editing && !dirty && !saving) load();
+    });
     // Also follow container resizing without changing the dashboard's normal grid.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(updateDirections).observe(board);
     window.addEventListener('online', () => { if (dirty) save(); else load(); });

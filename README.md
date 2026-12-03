@@ -181,7 +181,7 @@ documented in `docs/data-handling.json`.
 
 ## Features
 
-- **Rearrange cards** -- use the up/down icon in the bottom toolbar, then drag a handle or use a card's arrow buttons. Choose Done when finished. Positions save automatically on the desktop host and are used by the phone view too. Provider names stay with their cards.
+- **Rearrange cards** -- use the up/down icon in the bottom toolbar, then drag a handle or use a card's arrow buttons. Choose Done when finished. Positions save automatically, and the desktop app and phone/tablet view keep independent arrangements (matching the same single-column vs two-column breakpoint each already uses), since the two usually want a different order. A phone that has never been rearranged starts from the desktop's saved order, then keeps its own from the first change. Provider names stay with their cards.
 - **Codex credits** -- credit balance, approximate days remaining at the last 24-hour and seven-day spending rates, and observed credit spending for today plus the previous six UTC dates. Today's spending is day-to-date as of the last reading, not a full-day projection. Estimates need sufficient history and pause for stale or uncertain readings; zero spending does not imply infinite credits. Balance changes may also include grants, expiry or corrections, so these are estimates rather than a billing ledger. History stays locally with the usage logs and is separated when the Codex account changes.
 - **Session bar** -- 5-hour rolling window usage and projection
 - **Weekly bar** -- 7-day window usage and projection

@@ -41,8 +41,13 @@ public record AppSettings(
     // login; this app receives only the already-calculated usage windows and their timestamp.
     // Empty by default, so the ordinary one-PC experience remains entirely local.
     UsageRelaySource[]? UsageRelaySources = null,
-    // Stable dashboard card IDs; shared by the desktop and connected LAN browsers.
-    string[]? CardOrder = null);
+    // Stable dashboard card IDs for the desktop app and other wide (two-column, >=680px) clients.
+    string[]? CardOrder = null,
+    // Separate stable dashboard card IDs for narrow (single-column, phone-width) clients, so a
+    // phone's arrangement doesn't fight with the desktop's. Null (never rearranged on a phone yet)
+    // falls back to CardOrder -- see GET /api/card-order -- so an existing install's saved order
+    // still applies there until the phone is rearranged independently.
+    string[]? CardOrderMobile = null);
 
 public record CardOrderRequest(string[]? Order);
 

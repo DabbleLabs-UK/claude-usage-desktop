@@ -635,17 +635,24 @@ public partial class App : Application
         app.MapGet("/api/settings", (SettingsService settings) =>
             Results.Ok(settings.PublicSettings()));
 
-        app.MapGet("/api/card-order", (SettingsService settings) =>
-            Results.Ok(settings.Current.CardOrder ?? Array.Empty<string>()));
+        // `layout=mobile` reads/writes the phone/narrow arrangement; anything else (including an
+        // omitted param, for older cached clients) uses the desktop one. A phone that has never
+        // been rearranged independently falls back to the desktop order rather than an empty/
+        // default one, so an existing install's saved order keeps applying there until it diverges.
+        app.MapGet("/api/card-order", (SettingsService settings, string? layout) =>
+            Results.Ok((layout == "mobile" ? settings.Current.CardOrderMobile ?? settings.Current.CardOrder
+                : settings.Current.CardOrder) ?? Array.Empty<string>()));
 
-        app.MapPost("/api/card-order", (CardOrderRequest request, SettingsService settings) =>
+        app.MapPost("/api/card-order", (CardOrderRequest request, SettingsService settings, string? layout) =>
         {
             if (request.Order is null || request.Order.Length > 200 ||
                 request.Order.Any(id => string.IsNullOrWhiteSpace(id) || id.Length > 160 ||
                     !System.Text.RegularExpressions.Regex.IsMatch(id, @"\A[a-zA-Z0-9:_-]+\z")))
                 return Results.BadRequest(new { message = "Invalid card order." });
             var order = request.Order.Distinct(StringComparer.Ordinal).ToArray();
-            settings.Save(settings.Current with { CardOrder = order });
+            settings.Save(layout == "mobile"
+                ? settings.Current with { CardOrderMobile = order }
+                : settings.Current with { CardOrder = order });
             return Results.Ok(order);
         });
 
@@ -691,6 +698,7 @@ public partial class App : Application
                 ShowUntrackedWindows = mergedShowUntracked,
                 UsageRelaySources = mergedRelaySources,
                 CardOrder = settings.Current.CardOrder,
+                CardOrderMobile = settings.Current.CardOrderMobile,
             };
             settings.Save(merged);
             return Results.Ok(settings.PublicSettings());
