@@ -76,7 +76,6 @@ test('28 October chart includes the 22nd through the 28th and labels today as sp
   assert(!html.includes('2026-10-21:'));
   assert(!html.includes('2026-10-29:'));
   assert(html.includes('2026-10-28: 16 credits spent (so far as of last reading)'));
-  assert(html.includes('Today shows spending so far'));
 });
 
 test('stale readings never keep the calendar on yesterday or invent today spending', () => {

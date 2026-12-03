@@ -45,6 +45,11 @@ identity and mark `source.status` as `error`; neither `generated_at` nor
 changes start a separate snapshot identity. The one-way identity hash stays in
 the local summary and is not intended as display data.
 
+The exporter and the summary file are always USD; the desktop UI converts every
+figure (card, detail view and chart) to GBP for display at a fixed, approximate
+rate. That rate is not a live market rate and is not updated automatically --
+it lives in `wwwroot/index.html` as `OPENROUTER_USD_TO_GBP_RATE`.
+
 ## Setup on the machine with the credential
 
 Requirements: Python 3.9+ and the IANA timezone database. Linux normally supplies

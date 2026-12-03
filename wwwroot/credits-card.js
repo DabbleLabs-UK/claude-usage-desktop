@@ -76,7 +76,7 @@
           + '<span class="credit-history-value" aria-hidden="true">' + escape(amount) + '</span>'
           + '<span class="credit-history-track" aria-hidden="true"><span class="credit-history-fill" style="height:' + height.toFixed(2) + 'px"></span></span>'
           + '<span class="credit-history-date" aria-hidden="true">' + escape(day.label) + '</span></div>';
-      }).join('') + '</div><p class="credit-history-note">Today shows spending so far, as of the last reading. - means incomplete or uncertain history.</p>';
+      }).join('') + '</div>';
   }
 
   function render(data, now) {
@@ -96,7 +96,6 @@
       + horizon('At last 24h pace', history && history.last24Hours, stale, balance, unlimited)
       + horizon('At last 7 days pace', history && history.last7Days, stale, balance, unlimited) + '</div>'
       + chart(history && history.daily, fetchedAt, now || new Date())
-      + '<p class="credit-history-note">Estimates use observed balance changes; grants, expiry and corrections can affect them.</p>'
       + '<p class="credit-history-freshness">' + (stale ? 'Stale balance; estimates paused. Last updated ' : 'Balance updated ') + stamp + '</p></article>';
   }
 
