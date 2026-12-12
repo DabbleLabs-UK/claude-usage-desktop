@@ -457,15 +457,6 @@
       transition: filter 0.4s, opacity 0.4s;
     }
 
-    /* Rounding-ambiguity warning: shown on weekly card only, late in period near the cap */
-    .rounding-warning {
-      font-size: 0.65rem;
-      color: var(--yellow);
-      margin-top: 3px;
-      line-height: 1.35;
-      opacity: 0.9;
-    }
-
     .reset {
       font-size: 0.72rem;
       color: var(--dim);
@@ -1885,11 +1876,6 @@
       const ratioFmt   = rawRatio > 500 ? (rawRatio / 100).toFixed(1) + 'x'
                        : Math.round(rawRatio) + '%';
 
-      // Rounding warning: Week card only, late in period AND close to cap
-      const weekRoundingWarn = (compactLabel === 'Week' && elapsed >= 0.80 && proj >= 90)
-        ? '<div class="rounding-warning">Usage % is rounded to whole numbers -- actual usage could be slightly higher than shown. Near the weekly cap, treat the remaining headroom as approximate.</div>'
-        : '';
-
       const _elapsedSec0     = elapsed * projWindowMs / 1000;
       const _secsUntilReset0 = Math.max(0, (resetsAt - Date.now()) / 1000);
       const _secsUntil100_0  = pct >= 100 ? 0 : Math.max(0, (100 - pct) * _elapsedSec0 / pct);
@@ -1972,8 +1958,7 @@
           : '<div class="spare-ratio-line">Remaining period predicted spare ratio: '
             + '<span class="spare-ratio-value" style="color:' + rc + '">' + ratioFmt + ' ' + ratioEmoji + '</span>'
             + noSvcSpan
-            + '</div>'
-            + weekRoundingWarn)
+            + '</div>')
         + '</div>');
     }
 
@@ -2849,7 +2834,9 @@
         + 'A quiet spell pulls it down; a burst pushes it up.';
       document.getElementById('explainRatio').textContent =
         'Headroom (100% minus predicted) as a share of time still left. '
-        + 'Tick (✅) = within limits; cross (❌) = red-zone or predicted over limit.';
+        + 'Tick (✅) = within limits; cross (❌) = red-zone or predicted over limit. '
+        + 'Usage % is rounded to whole numbers -- actual usage could be slightly higher than shown. '
+        + 'Near the weekly cap, treat the remaining headroom as approximate.';
     }
     document.getElementById('explainActual').textContent = w.resetsAt
       ? 'Usage so far in this ' + win + ' window, as a % of the rate limit. Resets in ' + timeUntilSec(w.resetsAt) + '.'
