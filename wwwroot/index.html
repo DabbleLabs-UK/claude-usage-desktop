@@ -359,16 +359,13 @@
       margin: 5px 0 2px;
     }
 
-    /* Spare ratio: standalone coloured number shown below the bars */
-    .spare-ratio-line {
+    /* Status line below the bars: window-ended / reset / no-usage messages, or the
+       est.-time-without-service readout once predicted usage is over the cap. */
+    .status-line {
       font-size: 0.7rem;
       color: #ffffff;
       margin: 2px 0 3px;
       line-height: 1.3;
-    }
-    .spare-ratio-value {
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
     }
 
     .no-svc-dur b {
@@ -1358,15 +1355,6 @@
     <div class="explain-title">Predicted usage / bottom bar</div>
     <div class="explain-text" id="explainProj"></div>
   </div>
-  <div class="explain-block">
-    <div class="explain-title">Spare ratio label</div>
-    <div class="explain-text" id="explainRatio"></div>
-  </div>
-  <div class="explain-block" id="spareRatioSvgBlock">
-    <div class="explain-title">Spare ratio &mdash; zoomed</div>
-    <div id="spareRatioSvg"></div>
-    <div class="explain-text" id="explainSvg"></div>
-  </div>
 </div>
 
 <div id="statsView" class="stats-view hidden">
@@ -1861,20 +1849,10 @@
       // Projection beyond the visible axis end: small right-edge glow -> read the exact number.
       const projClamp = proj > AXIS_MAX ? '<div class="overflow-edge"></div>' : '';
 
-      // Spare ratio: (headroom / remaining period) * 100; uncapped
-      const remPeriod  = (1 - elapsed) * 100;
-      const headroom   = 100 - proj;
-      const rawRatio   = remPeriod > 0.5 ? (headroom / remPeriod) * 100 : (headroom > 0 ? 100 : 0);
-
-      // proj < 0.5 (or non-finite/NaN from missing data) means effectively zero usage: the
-      // spare-ratio formula divides by ~0 and is meaningless, so we show a plain message instead.
+      // proj < 0.5 (or non-finite/NaN from missing data) means effectively zero usage.
       const projIsZero = proj < 0.5;
       const noUsage    = projIsZero || !isFinite(proj);
       const isOver     = !projIsZero && proj >= 100;
-      const ratioEmoji = isOver ? '❌' : '✅';
-      const rc         = projIsZero ? 'var(--green)' : projColor(proj);
-      const ratioFmt   = rawRatio > 500 ? (rawRatio / 100).toFixed(1) + 'x'
-                       : Math.round(rawRatio) + '%';
 
       const _elapsedSec0     = elapsed * projWindowMs / 1000;
       const _secsUntilReset0 = Math.max(0, (resetsAt - Date.now()) / 1000);
@@ -1942,23 +1920,18 @@
             + '<div class="elapsed-line"></div>'
             + '</div>'
         )
-        // Spare ratio: coloured number, "window ended" when the period has elapsed, honest
-        // mid-period-reset context while the counter (not the window) reset AND usage is still ~0,
-        // or a plain "no usage yet" message at zero/non-finite usage (no divide-by-zero ratio or
-        // empty time-without-service readout). Normal numeric output whenever usage > 0 -- this
-        // now includes a mid-period reset once real usage has accrued since it: proj/rc/ratioFmt
-        // above are already computed from the RE-BASED elapsed (projWindowMs), so the number shown
-        // is the corrected (higher) burn-rate projection, not a suppressed/blanked prediction.
+        // Status line: "window ended" when the period has elapsed, honest mid-period-reset
+        // context while the counter (not the window) reset AND usage is still ~0, a plain
+        // "no usage yet" message at zero/non-finite usage, or (once real usage has accrued,
+        // including after a mid-period reset) the live est.-time-without-service readout --
+        // empty until isOver, updated in place by the ".no-svc-dur" interval handler.
         + (expired
-          ? '<div class="spare-ratio-line" style="color:var(--muted)">Window ended — usage will update when the new period begins</div>'
+          ? '<div class="status-line" style="color:var(--muted)">Window ended — usage will update when the new period begins</div>'
           : (resetDetected && noUsage)
-          ? '<div class="spare-ratio-line" style="color:var(--muted)">Credit counter reset mid-period — 0% used since the reset (countdown unaffected)</div>'
+          ? '<div class="status-line" style="color:var(--muted)">Credit counter reset mid-period — 0% used since the reset (countdown unaffected)</div>'
           : noUsage
-          ? '<div class="spare-ratio-line" style="color:var(--green)">No usage yet this period</div>'
-          : '<div class="spare-ratio-line">Remaining period predicted spare ratio: '
-            + '<span class="spare-ratio-value" style="color:' + rc + '">' + ratioFmt + ' ' + ratioEmoji + '</span>'
-            + noSvcSpan
-            + '</div>')
+          ? '<div class="status-line" style="color:var(--green)">No usage yet this period</div>'
+          : '<div class="status-line">' + noSvcSpan + '</div>')
         + '</div>');
     }
 
@@ -2524,15 +2497,6 @@
       const d = _cardDataMap[_openCardKey];
       if (d && d.w && d.windowMs && d.w.resetsAt) {
         document.getElementById('detailCard').innerHTML = card(d.label, d.w, d.windowMs, null, false, d.resetDetected, d.resetAnchorAt);
-        const rs = new Date(d.w.resetsAt).getTime();
-        const projMs = effectiveWindowMs(d.windowMs, rs, d.resetDetected, d.resetAnchorAt);
-        const el = Math.max(0.01, Math.min(1, (Date.now() - (rs - projMs)) / projMs));
-        const pr = d.w.utilization / el;
-        const rp = (1 - el) * 100;
-        const hw = 100 - pr;
-        const rr = rp > 0.5 ? (hw / rp) * 100 : (hw > 0 ? 100 : 0);
-        const dr = Math.round(rr);
-        document.getElementById('spareRatioSvg').innerHTML = buildSpareRatioSvg(el, dr, projColor(pr));
       }
     }
     _checkToolbarOverflow();
@@ -2697,7 +2661,7 @@
 
   // Tick every second to keep countdown elements current.
   // When a countdown transitions to "resetting...", trigger a full re-render so the
-  // spare-ratio line (static HTML) also switches to "window ended" within ~1 second.
+  // status line (static HTML) also switches to "window ended" within ~1 second.
   setInterval(function() {
     let needsRender = false;
     document.querySelectorAll('.countdown[data-resets-at]').forEach(function(el) {
@@ -2735,47 +2699,6 @@
 
   // ---- Card detail view ----
 
-  // Builds the SVG zoom diagram for the detail view spare-ratio block.
-  // Bar 2 (top) = schematic of the projected bar across the full period.
-  // Bar 3 (bottom) = the remaining slice of bar 2, stretched to full width.
-  // Two dashed lines connect the zoom region: left line from "now" point on
-  // bar 2 to the left edge of bar 3; right line from the right edge of both.
-  // Bar 3 fill (from left) = dispRatio% in the threshold colour -- directly
-  // encodes the spare ratio: a full bar means lots of spare, empty = none.
-  function buildSpareRatioSvg(elapsed, dispRatio, rc, svgLabel) {
-    const bx = 6, BW = 388, y2 = 6, BH = 14, y3 = 50;
-    const ex  = bx + BW * elapsed;
-    const spW = BW * Math.max(0, Math.min(1, dispRatio / 100));
-    const bg  = '#000000';
-    const dim = '#60688a';
-    const f   = n => n.toFixed(1);
-    return '<svg viewBox="0 0 400 90" xmlns="http://www.w3.org/2000/svg" width="100%" style="display:block;margin:4px 0">'
-      // Bar 2 background (full period)
-      + '<rect x="' + bx + '" y="' + y2 + '" width="' + BW + '" height="' + BH + '" rx="3" fill="' + bg + '"/>'
-      // Bar 2: elapsed portion (dim)
-      + '<rect x="' + bx + '" y="' + y2 + '" width="' + f(BW * elapsed) + '" height="' + BH + '" rx="3" fill="' + dim + '" opacity="0.45"/>'
-      // Bar 2: remaining zone (slightly lighter to show what is being zoomed)
-      + '<rect x="' + f(ex) + '" y="' + y2 + '" width="' + f(BW * (1 - elapsed)) + '" height="' + BH + '" rx="3" fill="#1e1e40"/>'
-      // Bar 2: now-marker vertical line
-      + '<line x1="' + f(ex) + '" y1="' + y2 + '" x2="' + f(ex) + '" y2="' + (y2 + BH) + '" stroke="rgba(255,255,255,0.5)" stroke-width="2"/>'
-      // "Now" label under bar 2 marker
-      + '<text x="' + f(ex) + '" y="' + (y2 + BH + 11) + '" text-anchor="middle" fill="' + dim + '" font-size="8" font-family="system-ui,sans-serif">Now</text>'
-      // Left connecting line: now-point on bar 2 -> left edge of bar 3
-      + '<line x1="' + f(ex) + '" y1="' + (y2 + BH) + '" x2="' + bx + '" y2="' + y3 + '" stroke="' + dim + '" stroke-width="1" stroke-dasharray="4,3"/>'
-      // Right connecting line: right edge of bar 2 -> right edge of bar 3 (vertical)
-      + '<line x1="' + (bx + BW) + '" y1="' + (y2 + BH) + '" x2="' + (bx + BW) + '" y2="' + y3 + '" stroke="' + dim + '" stroke-width="1" stroke-dasharray="4,3"/>'
-      // Bar 3 background (remaining period, zoomed)
-      + '<rect x="' + bx + '" y="' + y3 + '" width="' + BW + '" height="' + BH + '" rx="3" fill="' + bg + '"/>'
-      // Bar 3 spare fill from left: spareRatio% in threshold colour
-      + (spW > 0.5 ? '<rect x="' + bx + '" y="' + y3 + '" width="' + f(spW) + '" height="' + BH + '" rx="3" fill="' + barRed(rc) + '"/>' : '')
-      // Bar 3 axis labels
-      + '<text x="' + bx + '" y="' + (y3 + BH + 12) + '" text-anchor="start" fill="' + dim + '" font-size="8" font-family="system-ui,sans-serif">Now</text>'
-      + '<text x="' + (bx + BW) + '" y="' + (y3 + BH + 12) + '" text-anchor="end" fill="' + dim + '" font-size="8" font-family="system-ui,sans-serif">Period end</text>'
-      // Bar 3 centred spare% label
-      + '<text x="' + f(bx + BW / 2) + '" y="' + (y3 + BH + 12) + '" text-anchor="middle" fill="' + rc + '" font-size="9" font-family="system-ui,sans-serif" font-weight="700">' + (svgLabel || (dispRatio + '% spare')) + '</text>'
-      + '</svg>';
-  }
-
   function _hideAllViews() {
     document.getElementById('mainView').classList.add('hidden');
     document.getElementById('settingsView').classList.add('hidden');
@@ -2797,50 +2720,21 @@
     document.getElementById('detailTitle').textContent = label;
     document.getElementById('detailCard').innerHTML = card(label, w, windowMs, null, false, resetDetected, resetAnchorAt);
 
-    // Projection (and the zoomed spare-ratio SVG) need both a window length and a
-    // reset time. When either is missing the window has no projection -- hide the
-    // SVG block and show the non-projection explanations only.
+    // Projection needs both a window length and a reset time. When either is missing
+    // the window has no projection -- show the non-projection explanation only.
     const hasProj = !!(windowMs && w.resetsAt);
-    document.getElementById('spareRatioSvgBlock').classList.toggle('hidden', !hasProj);
     document.getElementById('explainProj').parentElement.classList.toggle('hidden', !hasProj);
-    document.getElementById('explainRatio').parentElement.classList.toggle('hidden', !hasProj);
 
     if (hasProj) {
-      // Compute spare-ratio values for the SVG (same formulas as card(), incl. the mid-period-reset
-      // re-base -- see effectiveWindowMs)
-      const resetsAt  = new Date(w.resetsAt).getTime();
-      const projMs    = effectiveWindowMs(windowMs, resetsAt, resetDetected, resetAnchorAt);
-      const elapsed   = Math.max(0.01, Math.min(1, (Date.now() - (resetsAt - projMs)) / projMs));
-      const proj      = w.utilization / elapsed;
-      const remPeriod = (1 - elapsed) * 100;
-      const headroom  = 100 - proj;
-      const rawRatio  = remPeriod > 0.5 ? (headroom / remPeriod) * 100 : (headroom > 0 ? 100 : 0);
-      const projIsZero = proj < 0.5;
-      const noUsage    = projIsZero || !isFinite(proj);
-      const rc         = projIsZero ? 'var(--green)' : projColor(proj);
-      const svgFill    = projIsZero ? 100 : Math.min(100, Math.round(rawRatio));
-      const ratioFmt   = rawRatio > 500 ? (rawRatio / 100).toFixed(1) + 'x'
-                       : Math.round(rawRatio) + '%';
-      document.getElementById('spareRatioSvg').innerHTML = buildSpareRatioSvg(
-        elapsed, svgFill, rc, noUsage ? 'No usage yet' : null);
-      document.getElementById('explainSvg').textContent = noUsage
-        ? 'No usage yet this period — with nothing used so far, all remaining time is spare.'
-        : 'Top: predicted usage across the full window, now-marker shown. '
-          + 'Bottom: the remaining slice (now → period end) stretched full width — '
-          + 'coloured fill = ' + ratioFmt + ' spare. Full bar = all remaining time is spare; empty = none.';
       document.getElementById('explainProj').textContent =
         'Actual usage divided by the fraction of the window elapsed — '
         + 'e.g. 30% used in 40% of the time projects to 75% by reset. '
         + 'A quiet spell pulls it down; a burst pushes it up.';
-      document.getElementById('explainRatio').textContent =
-        'Headroom (100% minus predicted) as a share of time still left. '
-        + 'Tick (✅) = within limits; cross (❌) = red-zone or predicted over limit. '
-        + 'Usage % is rounded to whole numbers -- actual usage could be slightly higher than shown. '
-        + 'Near the weekly cap, treat the remaining headroom as approximate.';
     }
-    document.getElementById('explainActual').textContent = w.resetsAt
+    document.getElementById('explainActual').textContent = (w.resetsAt
       ? 'Usage so far in this ' + win + ' window, as a % of the rate limit. Resets in ' + timeUntilSec(w.resetsAt) + '.'
-      : 'Usage so far in this window, as a % of the rate limit.';
+      : 'Usage so far in this window, as a % of the rate limit.')
+      + ' Usage % is rounded to whole numbers -- actual usage could be slightly higher than shown.';
     return true;
   }
 
